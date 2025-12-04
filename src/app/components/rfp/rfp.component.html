@@ -1,0 +1,110 @@
+<div class="chat-container">
+    <mat-card>
+        <mat-card-header>
+            <mat-card-title>AI Powered RFP(Request For Proposal) Manager: Tell me about your requirement ?</mat-card-title>
+            <mat-card-subtitle>
+                i am professional procurement manager, you can ask about rfp, what do you want to buy ?
+            </mat-card-subtitle>
+        </mat-card-header>
+    </mat-card>
+
+    <mat-vertical-stepper #stepper linear>
+        <mat-step [stepControl]="userFG">
+            <mat-card class="step-card">
+                <mat-card-content>
+                    <form [formGroup]="userFG">
+                        <ng-template matStepLabel>Define Requirements</ng-template>
+                        <mat-form-field appearance="outline" class="full-width">
+                            <mat-label>Describe what you need...</mat-label>
+                            <textarea matInput rows="8" cols="80" 
+                                formControlName="userPrompt" 
+                                placeholder="e.g., I need 20 Dell laptops with 32GB RAM..."></textarea>
+                        </mat-form-field>
+
+                        <button mat-raised-button color="primary" (click)="onGenerateRfp(); stepper.next();">
+                            @if(!isLoading()) {
+                                Generate RFP Structure
+                            } @else {
+                                <mat-spinner diameter="15" class="loading-spinner"></mat-spinner>
+                            }
+                        </button>
+                    </form>
+                </mat-card-content>
+            </mat-card>
+        </mat-step>
+
+        <mat-step [stepControl]="selectedVendorsFG" [completed]="false">
+            <mat-card class="step-card">
+                <mat-card-header>
+                    <mat-card-title>AI Parsed Your Request:</mat-card-title>
+                    @if(aiParseUserInput() && vendors.parsedUserInput) {
+                        <mat-card-subtitle>
+                            Your Budget: {{ vendors.parsedUserInput?.budget || 'N/A' }} <br>
+                            Delivery Time: {{ vendors.parsedUserInput?.deadline_timing || 'N/A' }}
+                        </mat-card-subtitle>
+                    }
+                </mat-card-header>
+                <mat-card-content>
+                    <form [formGroup]="selectedVendorsFG">
+                        <ng-template matStepLabel>Select Vendors To Email</ng-template>
+                        <mat-form-field appearance="outline" class="full-width">
+                            <mat-label>Select Vendors</mat-label>
+                            <mat-select formControlName="vendorIds" multiple>
+                                @if(aiParseUserInput()) {
+                                    @for (v of vendors.vendors; track v) {
+                                        <mat-option [value]="v.id">{{v.name}}</mat-option>
+                                    }
+                                } @else {
+                                    <mat-spinner diameter="15" class="loading-spinner"></mat-spinner>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    </form>
+                </mat-card-content>
+                <mat-card-actions class="actions">
+                    <button mat-stroked-button matStepperPrevious>Back</button>
+                    <button mat-raised-button color="accent" (click)="onSendEmails(); stepper.next()">
+                        @if(!isLoading()) { 
+                            Send Emails
+                        } @else {
+                            <mat-spinner diameter="15" class="loading-spinner"></mat-spinner>
+                        }
+                    </button>
+                </mat-card-actions>
+            </mat-card>
+        </mat-step>
+
+        <mat-step>
+            <ng-template matStepLabel>Compare & Analysis</ng-template>
+            <mat-card class="step-card">
+                <mat-card-content>
+                    @if(!isLoading()) {
+                        <button mat-raised-button color="primary" (click)="onAnalyze()">
+                            Analyze Vendor Responses
+                        </button>
+                    } @else {
+
+                        @if(!mailSentMsg) {
+                            <span>
+                                Sending Emails
+                                <mat-spinner diameter="15" class="loading-spinner"></mat-spinner>
+                            </span>
+                        } @else {
+                            <span>
+                                Analyzing
+                                <mat-spinner diameter="15" class="loading-spinner"></mat-spinner>
+                            </span>
+                        }
+                    }
+
+                    @if (aiAnalysisResult()) {
+                        <div class="analysis-box">
+                            <h3>AI Comparison Report</h3>
+                            <pre [innerHTML]="aiAnalysisResult()"></pre>
+                        </div>
+                    }
+                </mat-card-content>
+            </mat-card>
+        </mat-step>
+    </mat-vertical-stepper>
+</div>
